@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Vueling · Mapa de destinos MR</title>
+  <meta name="theme-color" content="#FFCC00" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="./vendor/fonts/nunito.css" />
+  <style>
+    :root { --yellow: #FFCC00; --gray: #4D4D4D; --dark: #2E2E2E; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #f3efe4; font-family: Nunito, Arial, sans-serif; color: var(--dark); }
+    body { background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #f1ecdf 60%, #e3dccb 100%); }
+    #stage { position: fixed; inset: 0; }
+    #stage canvas { display: block; touch-action: none; }
+    header { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px; padding: 16px 24px; pointer-events: none; }
+    .logo { font-weight: 800; font-size: 34px; color: var(--gray); letter-spacing: -0.5px; position: relative; }
+    .logo::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); top: 7px; right: -10px; }
+    .tag { background: var(--yellow); font-weight: 900; padding: 6px 12px; border-radius: 20px; font-size: 13px; letter-spacing: .5px; }
+    #bar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100% - 32px); }
+    #enter-xr { font: 900 18px Nunito, Arial, sans-serif; letter-spacing: .5px; background: var(--dark); color: #fff; border: 0; border-radius: 40px; padding: 16px 30px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; align-items: center; gap: 12px; }
+    #enter-xr:hover:not(:disabled) { background: #000; }
+    #enter-xr:disabled { opacity: .45; cursor: not-allowed; }
+    #enter-xr .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--yellow); }
+    #offline-note { font-weight: 800; font-size: 12px; color: #8a7a40; }
+    #xr-note {font-weight: 800; font-size: 13px; color: #6a6250; text-align: center; min-height: 1em; }
+    .help { position: fixed; right: 20px; top: 74px; background: rgba(255,255,255,.9); border-radius: 18px; padding: 14px 18px; font-size: 13px; font-weight: 800; line-height: 1.7; box-shadow: 0 4px 14px rgba(0,0,0,.06); pointer-events: none; }
+    .help b { background: var(--yellow); border-radius: 6px; padding: 1px 6px; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 22px; background: var(--yellow); transition: opacity .6s; z-index: 5; }
+    body.ready #loading { opacity: 0; pointer-events: none; }
+    body.in-xr header, body.in-xr .help, body.in-xr #bar { display: none; }
+    @media (max-width: 720px) { .help { display: none; } .logo { font-size: 26px; } }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <header>
+    <span class="logo">vueling</span>
+    <span class="tag">MAPA DE DESTINOS · REALIDAD MIXTA</span>
+  </header>
+  <div class="help">
+    <b>Arrastra</b> para girar el globo · <b>Rueda</b> para ampliar<br />
+    <b>Clic</b> en una ciudad para ver sus destinos<br />
+    El panel de la izquierda es el <b>menú de la palma</b> en las gafas
+  </div>
+  <div id="bar">
+    <button id="enter-xr"><span class="dot"></span>ENTRAR EN REALIDAD MIXTA</button>
+    <div id="xr-note"></div>
+    <div id="offline-note"></div>
+  </div>
+  <div id="loading">Preparando el despegue…</div>
+  <script type="module" src="./src/main.js"></script>
+  <script>
+    // Modo offline: guarda toda la app en las gafas la primera vez que se abre
+    if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' || location.search.includes('sw')) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        const note = document.getElementById('offline-note');
+        navigator.serviceWorker.ready.then(() => { if (note) note.textContent = '✓ Disponible sin conexión'; });
+      }).catch((e) => console.warn('SW', e));
+    }
+  </script>
+</body>
+</html>

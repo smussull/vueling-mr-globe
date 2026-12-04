@@ -1,0 +1,21 @@
+import*as t from"three";const c={uniforms:{uTime:{value:0},uReveal:{value:0},uFade:{value:1},uColor:{value:new t.Color("#FFCC00")}},vertexShader:"varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",fragmentShader:`uniform float uTime; uniform float uReveal; uniform float uFade; uniform vec3 uColor; varying vec3 vW;
+    void main(){
+      vec2 p = vW.xz + vW.y*0.7;
+      vec2 g = fract(p/0.06) - 0.5;
+      float d = length(g);
+      float dotm = smoothstep(0.22, 0.17, d);
+      float wave = 0.5 + 0.5*sin(length(vW.xz)*9.0 - uTime*5.0);
+      float a = dotm * (0.35 + 0.5*wave) * uReveal * uFade;
+      if (a < 0.01) discard;
+      gl_FragColor = vec4(uColor, a);
+    }`};export class Scanner{constructor(n){this.scene=n,this.group=new t.Group,n.add(this.group),this.t=0,this.fade=1,this.active=!1,this.planes=new Map,this.meshes=new Map,this.tables=[],this.floorMat=new t.ShaderMaterial({transparent:!0,depthWrite:!1,uniforms:{uTime:{value:0},uR:{value:0},uFade:{value:1},uColor:{value:new t.Color("#FFCC00")}},vertexShader:"varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",fragmentShader:`uniform float uTime; uniform float uR; uniform float uFade; uniform vec3 uColor; varying vec3 vW;
+        void main(){
+          vec2 g = fract(vW.xz/0.08) - 0.5;
+          float dotm = smoothstep(0.2, 0.14, length(g));
+          float r = length(vW.xz - cameraPosition.xz);
+          float band = exp(-pow((r - uR)/0.35, 2.0));
+          float inner = smoothstep(uR, 0.0, r) * 0.12;
+          float a = dotm * (band + inner) * uFade;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(uColor, a);
+        }`}),this.floor=new t.Mesh(new t.CircleGeometry(7,64).rotateX(-Math.PI/2),this.floorMat),this.floor.position.y=.003,this.floor.renderOrder=-2,this.group.add(this.floor),this.meshMat=new t.MeshBasicMaterial({color:16763904,wireframe:!0,transparent:!0,opacity:.18,depthWrite:!1})}start(){this.active=!0,this.t=0,this.fade=1,this.group.visible=!0}finish(){this.active=!1}update(n,h,l){if(!this.group.visible)return;if(this.t+=n,!this.active&&(this.fade=Math.max(0,this.fade-n*.6),this.fade<=0)){this.group.visible=!1;return}if(this.floorMat.uniforms.uTime.value=this.t,this.floorMat.uniforms.uR.value=this.t*1.6%6,this.floorMat.uniforms.uFade.value=this.fade,this.meshMat.opacity=.18*this.fade,!h||!l)return;const u=h.detectedPlanes;if(u){for(const[i,e]of this.planes)u.has(i)||(this.group.remove(e.mesh),this.planes.delete(i));u.forEach(i=>{let e=this.planes.get(i);if(!e||e.time<i.lastChangedTime){e&&this.group.remove(e.mesh);const s=new t.Shape(i.polygon.map(d=>new t.Vector2(d.x,-d.z))),f=new t.ShapeGeometry(s).rotateX(-Math.PI/2),v=new t.ShaderMaterial({...c,uniforms:t.UniformsUtils.clone(c.uniforms),transparent:!0,depthWrite:!1,side:t.DoubleSide}),m=new t.Mesh(f,v);m.matrixAutoUpdate=!1,this.group.add(m),e={mesh:m,time:i.lastChangedTime,born:e?e.born:this.t,plane:i},this.planes.set(i,e)}const o=h.getPose(i.planeSpace,l);o&&(e.mesh.matrix.fromArray(o.transform.matrix),e.mesh.matrixWorldNeedsUpdate=!0,e.pose=o);const r=e.mesh.material.uniforms;r.uTime.value=this.t,r.uReveal.value=Math.min(1,(this.t-e.born)*1.2),r.uFade.value=this.fade})}const a=h.detectedMeshes;a&&a.forEach(i=>{let e=this.meshes.get(i);if(!e||e.time<i.lastChangedTime){e&&this.group.remove(e.mesh);const r=new t.BufferGeometry;r.setAttribute("position",new t.BufferAttribute(i.vertices,3)),r.setIndex(new t.BufferAttribute(i.indices,1));const s=new t.Mesh(r,this.meshMat);s.matrixAutoUpdate=!1,this.group.add(s),e={mesh:s,time:i.lastChangedTime},this.meshes.set(i,e)}const o=h.getPose(i.meshSpace,l);o&&(e.mesh.matrix.fromArray(o.transform.matrix),e.mesh.matrixWorldNeedsUpdate=!0)})}get planeCount(){return this.planes.size}findTable(n,h){let l=null,u=1/0;const a=new t.Vector3,i=new t.Vector3,e=new t.Quaternion;for(const o of this.planes.values()){if(!o.pose||(new t.Matrix4().fromArray(o.pose.transform.matrix).decompose(a,e,new t.Vector3),i.set(0,1,0).applyQuaternion(e),i.y<.9)||a.y<.45||a.y>1.25)continue;const s=a.clone().sub(n);s.y=0;const f=s.length();f>1.8||s.normalize().dot(h)<.3||f<u&&(u=f,l=a.clone())}return l}}

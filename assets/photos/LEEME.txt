@@ -1,0 +1,10 @@
+Fotos opcionales para el minijuego ("¿Qué ciudad es?")
+
+Si quieres usar fotos reales en lugar de las ilustraciones de trazo:
+ 1. Guarda aquí una foto cuadrada (JPG, ~800x800) con el código IATA como nombre:
+      PAR.jpg (París)   FCO.jpg (Roma)     LON.jpg (Londres)  AMS.jpg (Ámsterdam)
+      BER.jpg (Berlín)  ATH.jpg (Atenas)   BCN.jpg (Barcelona) VCE.jpg (Venecia)
+      BRU.jpg (Bruselas) LIS.jpg (Lisboa)
+ 2. Añade el código a index.json, por ejemplo:  ["PAR", "FCO", "BCN"]
+
+Usa solo fotos con derechos de uso (banco de imágenes de Vueling o licencia propia).
